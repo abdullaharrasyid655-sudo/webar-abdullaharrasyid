@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebAR Pembelajaran Kelas Kebakaran</title>
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  <script src="https://raw.githack.com/AR-js-org/AR.js/3.4.7/aframe/build/aframe-ar.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #111827;
+      color: #f9fafb;
+    }
+    .hud-top {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .badge {
+      background: rgba(17, 24, 39, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      pointer-events: auto;
+    }
+    .info-card {
+      position: fixed;
+      bottom: 76px;
+      left: 12px;
+      right: 12px;
+      max-width: 560px;
+      margin: 0 auto;
+      z-index: 20;
+      background: rgba(17, 24, 39, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 14px;
+      padding: 14px 16px;
+      backdrop-filter: blur(8px);
+    }
+    .info-card h2 {
+      margin: 0 0 6px 0;
+      font-size: 16px;
+      color: #fb923c;
+    }
+    .info-card p {
+      margin: 4px 0;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #e5e7eb;
+    }
+    .controls {
+      position: fixed;
+      bottom: 14px;
+      left: 12px;
+      right: 12px;
+      z-index: 20;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #374151;
+      color: #f9fafb;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    button:hover {
+      background: #4b5563;
+    }
+    button.active {
+      background: #ea580c;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <div class="hud-top">
+    <div class="badge" id="statusBadge">Mode: AR Marker (Hiro)</div>
+    <button class="badge" id="togglePreviewBtn" type="button">Preview 3D (Tanpa Kamera)</button>
+  </div>
+
+  <div class="info-card" id="infoCard">
+    <h2 id="classTitle">Kelas A — Bahan Padat Mudah Terbakar</h2>
+    <p id="classFuel"><strong>Bahan:</strong> Kayu, kertas, kain, plastik, karet.</p>
+    <p id="classExtinguisher"><strong>Media Pemadam:</strong> Air, busa (foam), dry chemical powder (ABC).</p>
+  </div>
+
+  <div class="controls" id="classButtons">
+    <button type="button" class="active" data-class="A">Kelas A</button>
+    <button type="button" data-class="B">Kelas B</button>
+    <button type="button" data-class="C">Kelas C</button>
+    <button type="button" data-class="D">Kelas D</button>
+    <button type="button" data-class="K">Kelas K</button>
+  </div>
+
+  <!-- Scene AR Marker -->
+  <a-scene
+    id="arScene"
+    embedded
+    vr-mode-ui="enabled: false"
+    arjs="sourceType: webcam; debugUIEnabled: false; detectionMode: mono_and_matrix; matrixCodeType: 3x3;"
+  >
+    <a-marker preset="hiro" id="hiroMarker">
+      <a-entity id="arContent" position="0 0.4 0">
+        <!-- Objek 3D utama penanda kelas -->
+        <a-box
+          id="fireObj"
+          position="0 0.35 0"
+          depth="0.6"
+          height="0.6"
+          width="0.6"
+          color="#22c55e"
+          animation="property: rotation; to: 0 360 0; loop: true; dur: 6000; easing: linear"
+        ></a-box>
+        <!-- Simulasi nyala api sederhana di atas objek -->
+        <a-cone
+          id="flameObj"
+          position="0 0.9 0"
+          radius-bottom="0.22"
+          radius-top="0.02"
+          height="0.45"
+          color="#ef4444"
+          animation="property: scale; from: 1 0.9 1; to: 1.12 1.15 1.12; dir: alternate; loop: true; dur: 450"
+        ></a-cone>
+        <a-text
+          id="arLabel"
+          value="KELAS A"
+          align="center"
+          position="0 1.35 0"
+          scale="1.2 1.2 1.2"
+          color="#ffffff"
+        ></a-text>
+      </a-entity>
+    </a-marker>
+
+    <a-entity camera></a-entity>
+  </a-scene>
+
+  <!-- Scene Preview 3D (untuk pengujian cepat tanpa marker/kamera) -->
+  <a-scene
+    id="previewScene"
+    embedded
+    vr-mode-ui="enabled: false"
+    style="display: none; width: 100vw; height: 100vh;"
+  >
+    <a-sky color="#111827"></a-sky>
+    <a-light type="ambient" intensity="0.8"></a-light>
+    <a-light type="directional" position="2 4 3" intensity="0.9"></a-light>
+
+    <a-entity id="previewContent" position="0 1.3 -2.5">
+      <a-box
+        id="previewBox"
+        position="0 0 0"
+        depth="0.8"
+        height="0.8"
+        width="0.8"
+        color="#22c55e"
+        animation="property: rotation; to: 0 360 0; loop: true; dur: 6000; easing: linear"
+      ></a-box>
+      <a-cone
+        id="previewFlame"
+        position="0 0.65 0"
+        radius-bottom="0.28"
+        radius-top="0.02"
+        height="0.55"
+        color="#ef4444"
+        animation="property: scale; from: 1 0.9 1; to: 1.12 1.15 1.12; dir: alternate; loop: true; dur: 450"
+      ></a-cone>
+      <a-text
+        id="previewLabel"
+        value="KELAS A"
+        align="center"
+        position="0 1.2 0"
+        scale="1.5 1.5 1.5"
+        color="#ffffff"
+      ></a-text>
+    </a-entity>
+
+    <a-entity camera look-controls wasd-controls position="0 1.6 0"></a-entity>
+  </a-scene>
+
+  <script>
+    const FIRE_CLASSES = {
+      A: {
+        title: "Kelas A — Bahan Padat Mudah Terbakar",
+        fuel: "Kayu, kertas, kain, plastik, karet.",
+        extinguisher: "Air, busa (foam), dry chemical powder (ABC).",
+        color: "#22c55e",
+        label: "KELAS A"
+      },
+      B: {
+        title: "Kelas B — Cairan & Gas Mudah Terbakar",
+        fuel: "Bensin, solar, alkohol, cat, tiner, LPG.",
+        extinguisher: "Foam, CO2, dry chemical powder. Hindari semprotan air langsung.",
+        color: "#ef4444",
+        label: "KELAS B"
+      },
+      C: {
+        title: "Kelas C — Instalasi & Peralatan Listrik Bertegangan",
+        fuel: "Panel listrik, kabel, motor listrik, server.",
+        extinguisher: "CO2, dry chemical powder, clean agent. Matikan daya jika aman.",
+        color: "#3b82f6",
+        label: "KELAS C"
+      },
+      D: {
+        title: "Kelas D — Logam Mudah Terbakar",
+        fuel: "Magnesium, natrium/sodium, kalium, titanium.",
+        extinguisher: "Dry powder khusus Kelas D (misalnya sodium chloride/graphite powder).",
+        color: "#eab308",
+        label: "KELAS D"
+      },
+      K: {
+        title: "Kelas K — Minyak & Lemak Masak (Dapur Komersial)",
+        fuel: "Minyak goreng panas, lemak hewani/nabati di deep fryer.",
+        extinguisher: "Wet chemical (APAK) khusus Kelas K.",
+        color: "#a855f7",
+        label: "KELAS K"
+      }
+    };
+
+    const titleEl = document.getElementById("classTitle");
+    const fuelEl = document.getElementById("classFuel");
+    const extEl = document.getElementById("classExtinguisher");
+    const buttons = document.querySelectorAll("#classButtons button");
+    const togglePreviewBtn = document.getElementById("togglePreviewBtn");
+    const statusBadge = document.getElementById("statusBadge");
+    const arScene = document.getElementById("arScene");
+    const previewScene = document.getElementById("previewScene");
+
+    let isPreviewMode = false;
+
+    function selectFireClass(code) {
+      const data = FIRE_CLASSES[code];
+      if (!data) return;
+
+      titleEl.textContent = data.title;
+      fuelEl.innerHTML = `<strong>Bahan:</strong> ${data.fuel}`;
+      extEl.innerHTML = `<strong>Media Pemadam:</strong> ${data.extinguisher}`;
+
+      buttons.forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.class === code);
+      });
+
+      document.getElementById("fireObj").setAttribute("color", data.color);
+      document.getElementById("arLabel").setAttribute("value", data.label);
+      document.getElementById("previewBox").setAttribute("color", data.color);
+      document.getElementById("previewLabel").setAttribute("value", data.label);
+    }
+
+    buttons.forEach((btn) => {
+      btn.addEventListener("click", () => selectFireClass(btn.dataset.class));
+    });
+
+    togglePreviewBtn.addEventListener("click", () => {
+      isPreviewMode = !isPreviewMode;
+      if (isPreviewMode) {
+        arScene.style.display = "none";
+        previewScene.style.display = "block";
+        togglePreviewBtn.textContent = "Kembali ke Mode AR";
+        statusBadge.textContent = "Mode: Preview 3D";
+      } else {
+        previewScene.style.display = "none";
+        arScene.style.display = "block";
+        togglePreviewBtn.textContent = "Preview 3D (Tanpa Kamera)";
+        statusBadge.textContent = "Mode: AR Marker (Hiro)";
+      }
+    });
+  </script>
+</body>
+</html>
+# WebAR Pembelajaran Kelas Kebakaran
+
+Aplikasi edukasi **Augmented Reality (AR)** berbasis **A-Frame** dan **AR.js** untuk mempelajari klasifikasi kebakaran (**Kelas A, B, C, D, dan K**), contoh bahan bakar, serta media pemadam yang sesuai.
+
+## Fitur Utama
+- **AR Marker (`Hiro`)**: Arahkan kamera ke *marker* Hiro untuk memunculkan objek 3D.
+- **5 Kelas Kebakaran**: Pemilihan interaktif Kelas A, B, C, D, dan K beserta informasi bahan serta media pemadam.
+- **Mode Preview 3D**: Menguji tampilan objek 3D dan panel informasi tanpa perlu mengaktifkan kamera atau *marker*.
+
+## Cara Menjalankan
+1. *Clone* repositori ini:
+   ```bash
+   git clone [https://github.com/](https://github.com/)<username>/webar-kelas-kebakaran.git
